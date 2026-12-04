@@ -132,7 +132,7 @@ Log in with the demo account:
 | API server | http://localhost:3000 | Backend services |
 | PostgreSQL | localhost:5432 | Database (via Docker) |
 
-If port 3000 or 5173 is already in use, `pnpm dev` picks the next free port and prints the URLs it is using.
+If port 3000 or 5173 is already in use, `pnpm dev` picks the next free port and prints the URLs it is using (this check needs `lsof` installed).
 
 ### Common Commands
 
@@ -141,9 +141,9 @@ pnpm dev          # Start everything
 pnpm dev:web      # Start just the web app
 pnpm dev:api      # Start just the API
 pnpm db:migrate   # Run database migrations
-pnpm db:seed      # Add sample data (skips records that already exist)
+pnpm db:seed      # Add missing sample data (keeps existing records; resets dev@ship.local to super-admin)
 pnpm build:shared # Rebuild shared types (needed before dev:api / dev:web on a fresh clone)
-pnpm test         # Run API tests (Vitest) — clears the database in api/.env.local
+pnpm test         # Run API tests (Vitest) — clears the database at DATABASE_URL
 pnpm test:e2e     # Run Playwright E2E tests
 ```
 
@@ -219,9 +219,9 @@ pnpm test:e2e:ui
 pnpm test:e2e e2e/documents.spec.ts
 ```
 
-Ship uses Playwright for end-to-end testing with 73+ tests covering all major functionality. E2E tests start their own PostgreSQL containers (Docker must be running) and do not touch your dev database.
+Ship uses Playwright for end-to-end testing with 73+ tests covering all major functionality. E2E tests start their own PostgreSQL containers, so Docker must be running.
 
-API tests run with `pnpm test` (Vitest). They use the database in `api/.env.local` and delete all of its data, including the demo account; run `pnpm db:seed` afterwards to restore the sample data.
+API tests run with `pnpm test` (Vitest). They use the database at `DATABASE_URL` (an exported `DATABASE_URL` wins over the one in `api/.env.local`) and delete all of its data, including the demo account; run `pnpm db:seed` afterwards to restore the sample data.
 
 ---
 
