@@ -83,14 +83,14 @@ The goal isn't to check boxes. It's to capture what your team learned so you can
 
 - [Node.js](https://nodejs.org/) 20 or newer
 - [pnpm](https://pnpm.io/) (`npm install -g pnpm`)
-- [Docker](https://www.docker.com/) (for the database)
+- [Docker](https://www.docker.com/) with Docker Compose v2 (the `docker compose` command), for the database
 
 ### Setup
 
 ```bash
 # 1. Clone the repository
-git clone https://github.com/US-Department-of-the-Treasury/ship.git
-cd ship
+git clone https://github.com/COG-GTM/DOT-ship.git
+cd DOT-ship
 
 # 2. Install dependencies
 pnpm install
@@ -98,16 +98,19 @@ pnpm install
 # 3. Configure environment
 cp api/.env.example api/.env.local
 
-# 4. Start the database
-docker-compose up -d
+# 4. Start the database and wait until it is healthy
+docker compose up -d --wait
 
-# 5. Create sample data
-pnpm db:seed
-
-# 6. Run database migrations
+# 5. Run database migrations (creates the schema)
 pnpm db:migrate
 
-# 7. Start the application
+# 6. Create sample data (needs the migrated schema)
+pnpm db:seed
+
+# 7. Build the shared types package (the API and web app import its build output)
+pnpm build:shared
+
+# 8. Start the application
 pnpm dev
 ```
 
@@ -129,15 +132,19 @@ Log in with the demo account:
 | API server | http://localhost:3000 | Backend services |
 | PostgreSQL | localhost:5432 | Database (via Docker) |
 
+If port 3000 or 5173 is already in use, `pnpm dev` picks the next free port and prints the URLs it is using.
+
 ### Common Commands
 
 ```bash
 pnpm dev          # Start everything
 pnpm dev:web      # Start just the web app
 pnpm dev:api      # Start just the API
-pnpm db:seed      # Reset database with sample data
 pnpm db:migrate   # Run database migrations
-pnpm test         # Run tests
+pnpm db:seed      # Add sample data (skips records that already exist)
+pnpm build:shared # Rebuild shared types (needed before dev:api / dev:web on a fresh clone)
+pnpm test         # Run API tests (Vitest) — clears the database in api/.env.local
+pnpm test:e2e     # Run Playwright E2E tests
 ```
 
 ---
@@ -199,17 +206,22 @@ ship/
 ## Testing
 
 ```bash
+# Install the Playwright browser (first time only)
+pnpm exec playwright install --with-deps chromium
+
 # Run all E2E tests
-pnpm test
+pnpm test:e2e
 
 # Run tests with UI
-pnpm test:ui
+pnpm test:e2e:ui
 
 # Run specific test file
-pnpm test e2e/documents.spec.ts
+pnpm test:e2e e2e/documents.spec.ts
 ```
 
-Ship uses Playwright for end-to-end testing with 73+ tests covering all major functionality.
+Ship uses Playwright for end-to-end testing with 73+ tests covering all major functionality. E2E tests start their own PostgreSQL containers (Docker must be running) and do not touch your dev database.
+
+API tests run with `pnpm test` (Vitest). They use the database in `api/.env.local` and delete all of its data, including the demo account; run `pnpm db:seed` afterwards to restore the sample data.
 
 ---
 
