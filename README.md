@@ -132,7 +132,7 @@ Log in with the demo account:
 | API server | http://localhost:3000 | Backend services |
 | PostgreSQL | localhost:5432 | Database (via Docker) |
 
-If port 3000 or 5173 is already in use, `pnpm dev` picks the next free port and prints the URLs it is using (this check needs `lsof` installed).
+If port 3000 or 5173 is already in use, `pnpm dev` picks the next free port (this check needs `lsof` installed); open the web URL it prints instead of http://localhost:5173.
 
 ### Common Commands
 
