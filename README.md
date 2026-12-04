@@ -81,7 +81,7 @@ The goal isn't to check boxes. It's to capture what your team learned so you can
 
 ### Prerequisites
 
-- [Node.js](https://nodejs.org/) 20.18.1 or newer (the E2E tooling needs at least 20.18.1)
+- [Node.js](https://nodejs.org/) 20.19+ or 22.12+ (the locked test dependencies require these versions)
 - [pnpm](https://pnpm.io/) (`npm install -g pnpm`)
 - [Docker](https://www.docker.com/) with Docker Compose v2 (the `docker compose` command), for the database
 
@@ -221,7 +221,7 @@ pnpm test:e2e e2e/documents.spec.ts
 
 Ship uses Playwright for end-to-end testing with 73+ tests covering all major functionality. E2E tests start their own PostgreSQL containers, so Docker must be running.
 
-API tests run with `pnpm test` (Vitest). They use the database at `DATABASE_URL` (an exported `DATABASE_URL` wins over the one in `api/.env.local`) and delete all of its data, including the demo account; run `pnpm db:seed` afterwards to restore the sample data. Documents you created yourself are not restored, so to keep them, point `DATABASE_URL` at a separate database when you run the tests.
+API tests run with `pnpm test` (Vitest). They use the database at `DATABASE_URL` (an exported `DATABASE_URL` wins over the one in `api/.env.local`) and delete all of its data, including the demo account; run `pnpm db:seed` afterwards to restore the sample data. Documents you created yourself are not restored, so to keep them, point `DATABASE_URL` at a separate database when you run the tests, and run `pnpm db:migrate` against that database first.
 
 ---
 
