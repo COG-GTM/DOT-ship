@@ -228,7 +228,9 @@ Ship supports multiple deployment patterns:
 Only the API ships as a Docker image, built from the root `Dockerfile` (the one `scripts/deploy-api.sh` sends to Elastic Beanstalk). The image copies in pre-built `shared/dist` and `api/dist`, so build them on the host first. There is no web image and no `docker-compose.prod.yml`: the web app is a static build (`pnpm build:web` writes `web/dist/`), and `./scripts/deploy-frontend.sh <dev|prod>` builds it and uploads it to S3 + CloudFront. See [DEPLOYMENT.md](./DEPLOYMENT.md).
 
 ```bash
-# Build the API image (from the repo root, after pnpm install)
+# Build the API image (from the repo root, after pnpm install).
+# Clear api/dist first: on a rebuild, cp -r nests new migrations under dist/db/migrations/migrations, where the runner doesn't look.
+rm -rf api/dist
 pnpm build:api
 docker build -t ship-api .
 
