@@ -225,22 +225,45 @@ Ship supports multiple deployment patterns:
 
 ### Docker
 
-```bash
-# Build production images
-docker build -t ship-api ./api
-docker build -t ship-web ./web
+Only the API ships as a Docker image, built from the root `Dockerfile` (the one `scripts/deploy-api.sh` sends to Elastic Beanstalk). The image copies in pre-built `shared/dist` and `api/dist`, so build them on the host first. There is no web image and no `docker-compose.prod.yml`: the web app is a static build (`pnpm build:web` writes `web/dist/`), and `./scripts/deploy-frontend.sh <dev|prod>` builds it and uploads it to S3 + CloudFront. See [DEPLOYMENT.md](./DEPLOYMENT.md).
 
-# Run with Docker Compose
-docker-compose -f docker-compose.prod.yml up
+```bash
+# Build the API image (from the repo root, after pnpm install).
+# Clear api/dist first: on a rebuild, cp -r nests new migrations under dist/db/migrations/migrations, where the runner doesn't look.
+rm -rf api/dist
+pnpm build:api
+docker build -t ship-api .
+
+# Build the web app (static files in web/dist/)
+pnpm build:web
+```
+
+The image sets `NODE_ENV=production` and `PORT=80`, runs migrations, then starts the API. In production mode it reads `DATABASE_URL`, `SESSION_SECRET`, `CORS_ORIGIN`, `CDN_DOMAIN` and `APP_BASE_URL` from AWS SSM Parameter Store under `/ship/${ENVIRONMENT:-prod}/` in `${AWS_REGION:-us-east-1}`. These values override any `-e` values, and startup fails if one of them is missing. It also connects to Postgres over SSL. Without AWS credentials it exits with `CredentialsProviderError`.
+
+To smoke-test the image locally against the Docker Compose database, override `NODE_ENV`. That skips SSM and SSL, so use it for local checks only. The API is published on `127.0.0.1:3001`, so it doesn't collide with `pnpm dev` on 3000 and isn't reachable from other machines:
+
+```bash
+docker compose up -d --wait
+docker run -d --name ship-api-smoke -p 127.0.0.1:3001:80 \
+  --add-host=host.docker.internal:host-gateway \
+  -e NODE_ENV=development \
+  -e DATABASE_URL=postgresql://ship:ship_dev_password@host.docker.internal:5432/ship_dev \
+  ship-api
+sleep 10 && curl http://localhost:3001/health   # {"status":"ok"}
+docker logs ship-api-smoke                     # migrations, then "API server running"
+docker rm -f ship-api-smoke
 ```
 
 ### Environment Variables
 
 | Variable | Description | Default |
 |----------|-------------|---------|
-| `DATABASE_URL` | PostgreSQL connection string | Required |
-| `SESSION_SECRET` | Cookie signing secret | Required |
-| `PORT` | API server port | `3000` |
+| `DATABASE_URL` | PostgreSQL connection string | Required (from SSM when `NODE_ENV=production`) |
+| `SESSION_SECRET` | Cookie signing secret | Required in production (from SSM) |
+| `CORS_ORIGIN` | Allowed web origin | `http://localhost:5173` (required in SSM in production) |
+| `ENVIRONMENT` | SSM path segment, `/ship/<ENVIRONMENT>/` | `prod` |
+| `AWS_REGION` | Region of the SSM parameters | `us-east-1` |
+| `PORT` | API server port | `3000` (`80` in the Docker image) |
 
 ---
 
