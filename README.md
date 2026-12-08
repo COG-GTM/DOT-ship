@@ -225,22 +225,41 @@ Ship supports multiple deployment patterns:
 
 ### Docker
 
-```bash
-# Build production images
-docker build -t ship-api ./api
-docker build -t ship-web ./web
+Only the API ships as a Docker image, built from the root `Dockerfile` (the one `scripts/deploy-api.sh` sends to Elastic Beanstalk). The image copies in pre-built `shared/dist` and `api/dist`, so build them on the host first. There is no web image and no `docker-compose.prod.yml`: the web app is a static build (`pnpm build:web` writes `web/dist/`), and `scripts/deploy-web.sh` uploads it to S3 + CloudFront. See [DEPLOYMENT.md](./DEPLOYMENT.md).
 
-# Run with Docker Compose
-docker-compose -f docker-compose.prod.yml up
+```bash
+# Build the API image (from the repo root, after pnpm install)
+pnpm build:api
+docker build -t ship-api .
+
+# Build the web app (static files in web/dist/)
+pnpm build:web
 ```
+
+The image sets `NODE_ENV=production` and `PORT=80`, runs migrations, then starts the API. In production mode it reads `DATABASE_URL`, `SESSION_SECRET`, `CORS_ORIGIN`, `CDN_DOMAIN` and `APP_BASE_URL` from AWS SSM Parameter Store under `/ship/${ENVIRONMENT:-prod}/`, which overrides any `-e` values. It also connects to Postgres over SSL. Without AWS credentials it exits with `CredentialsProviderError`.
+
+To smoke-test the image locally against the Docker Compose database, override `NODE_ENV`. That skips SSM and SSL, so use it for local checks only:
+
+```bash
+docker compose up -d --wait
+docker run --rm --network dot-ship_default -p 3000:80 \
+  -e NODE_ENV=development \
+  -e DATABASE_URL=postgresql://ship:ship_dev_password@postgres:5432/ship_dev \
+  ship-api
+curl http://localhost:3000/health   # {"status":"ok"}
+```
+
+The network name is `<checkout folder>_default`; `docker network ls` lists it.
 
 ### Environment Variables
 
 | Variable | Description | Default |
 |----------|-------------|---------|
-| `DATABASE_URL` | PostgreSQL connection string | Required |
-| `SESSION_SECRET` | Cookie signing secret | Required |
-| `PORT` | API server port | `3000` |
+| `DATABASE_URL` | PostgreSQL connection string | Required (from SSM when `NODE_ENV=production`) |
+| `SESSION_SECRET` | Cookie signing secret | Required in production (from SSM) |
+| `CORS_ORIGIN` | Allowed web origin | `http://localhost:5173` (from SSM in production) |
+| `ENVIRONMENT` | SSM path segment, `/ship/<ENVIRONMENT>/` | `prod` |
+| `PORT` | API server port | `3000` (`80` in the Docker image) |
 
 ---
 
