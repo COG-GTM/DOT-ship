@@ -9,7 +9,7 @@ const router: RouterType = Router();
 
 // Validation schema for updating links
 const updateLinksSchema = z.object({
-  target_ids: z.array(z.string().uuid()),
+  target_ids: z.array(z.guid()),
 });
 
 // GET /api/documents/:id/backlinks - Get documents that link to this one
@@ -74,7 +74,7 @@ router.post('/:id/links', authMiddleware, async (req: Request, res: Response) =>
 
     const parsed = updateLinksSchema.safeParse(req.body);
     if (!parsed.success) {
-      res.status(400).json({ error: 'Invalid input', details: parsed.error.errors });
+      res.status(400).json({ error: 'Invalid input', details: parsed.error.issues });
       return;
     }
 
