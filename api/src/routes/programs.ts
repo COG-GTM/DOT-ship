@@ -40,8 +40,8 @@ const updateProgramSchema = z.object({
   title: z.string().min(1).max(200).optional(),
   color: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
   emoji: z.string().max(10).optional().nullable(),
-  owner_id: z.string().uuid().optional().nullable(),
-  archived_at: z.string().datetime().optional().nullable(),
+  owner_id: z.guid().optional().nullable(),
+  archived_at: z.union([z.iso.datetime(), z.iso.datetime({ precision: -1 })]).optional().nullable(),
 });
 
 // List programs (documents with document_type = 'program')
@@ -123,7 +123,7 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
   try {
     const parsed = createProgramSchema.safeParse(req.body);
     if (!parsed.success) {
-      res.status(400).json({ error: 'Invalid input', details: parsed.error.errors });
+      res.status(400).json({ error: 'Invalid input', details: parsed.error.issues });
       return;
     }
 
@@ -176,7 +176,7 @@ router.patch('/:id', authMiddleware, async (req: Request, res: Response) => {
 
     const parsed = updateProgramSchema.safeParse(req.body);
     if (!parsed.success) {
-      res.status(400).json({ error: 'Invalid input', details: parsed.error.errors });
+      res.status(400).json({ error: 'Invalid input', details: parsed.error.issues });
       return;
     }
 

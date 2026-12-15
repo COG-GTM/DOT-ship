@@ -64,10 +64,10 @@ const createProjectSchema = z.object({
   impact: iceScoreSchema.optional().nullable().default(null),
   confidence: iceScoreSchema.optional().nullable().default(null),
   ease: iceScoreSchema.optional().nullable().default(null),
-  owner_id: z.string().uuid().optional().nullable().default(null), // Optional - can be unassigned
+  owner_id: z.guid().optional().nullable().default(null), // Optional - can be unassigned
   color: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional().default('#6366f1'),
   emoji: z.string().max(10).optional().nullable(),
-  program_id: z.string().uuid().optional().nullable(),
+  program_id: z.guid().optional().nullable(),
 });
 
 const updateProjectSchema = z.object({
@@ -75,11 +75,11 @@ const updateProjectSchema = z.object({
   impact: iceScoreSchema.optional().nullable(),
   confidence: iceScoreSchema.optional().nullable(),
   ease: iceScoreSchema.optional().nullable(),
-  owner_id: z.string().uuid().optional().nullable(), // Can be cleared (set to null)
+  owner_id: z.guid().optional().nullable(), // Can be cleared (set to null)
   color: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
   emoji: z.string().max(10).optional().nullable(),
-  program_id: z.string().uuid().optional().nullable(),
-  archived_at: z.string().datetime().optional().nullable(),
+  program_id: z.guid().optional().nullable(),
+  archived_at: z.union([z.iso.datetime(), z.iso.datetime({ precision: -1 })]).optional().nullable(),
 });
 
 // Schema for project retro
@@ -88,7 +88,7 @@ const projectRetroSchema = z.object({
   monetary_impact_actual: z.string().max(500).nullable().optional(),
   success_criteria: z.array(z.string().max(500)).nullable().optional(),
   next_steps: z.string().max(2000).nullable().optional(),
-  content: z.record(z.unknown()).optional(), // TipTap content for narrative
+  content: z.record(z.string(), z.unknown()).optional(), // TipTap content for narrative
 });
 
 // Helper to generate pre-filled retro content for a project
@@ -480,7 +480,7 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
   try {
     const parsed = createProjectSchema.safeParse(req.body);
     if (!parsed.success) {
-      res.status(400).json({ error: 'Invalid input', details: parsed.error.errors });
+      res.status(400).json({ error: 'Invalid input', details: parsed.error.issues });
       return;
     }
 
@@ -548,7 +548,7 @@ router.patch('/:id', authMiddleware, async (req: Request, res: Response) => {
 
     const parsed = updateProjectSchema.safeParse(req.body);
     if (!parsed.success) {
-      res.status(400).json({ error: 'Invalid input', details: parsed.error.errors });
+      res.status(400).json({ error: 'Invalid input', details: parsed.error.issues });
       return;
     }
 
@@ -852,7 +852,7 @@ router.post('/:id/retro', authMiddleware, async (req: Request, res: Response) =>
 
     const parsed = projectRetroSchema.safeParse(req.body);
     if (!parsed.success) {
-      res.status(400).json({ error: 'Invalid input', details: parsed.error.errors });
+      res.status(400).json({ error: 'Invalid input', details: parsed.error.issues });
       return;
     }
 
@@ -930,7 +930,7 @@ router.patch('/:id/retro', authMiddleware, async (req: Request, res: Response) =
 
     const parsed = projectRetroSchema.safeParse(req.body);
     if (!parsed.success) {
-      res.status(400).json({ error: 'Invalid input', details: parsed.error.errors });
+      res.status(400).json({ error: 'Invalid input', details: parsed.error.issues });
       return;
     }
 

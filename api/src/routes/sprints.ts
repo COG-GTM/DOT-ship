@@ -13,10 +13,10 @@ const router: RouterType = Router();
 // API accepts owner_id for backwards compatibility, stored internally as assignee_ids[0]
 // Dates and status are computed from sprint_number + workspace.sprint_start_date
 const createSprintSchema = z.object({
-  program_id: z.string().uuid(),
+  program_id: z.guid(),
   title: z.string().min(1).max(200).optional().default('Untitled'),
   sprint_number: z.number().int().positive(),
-  owner_id: z.string().uuid(),
+  owner_id: z.guid(),
   // Sprint goal (concise objective, separate from hypothesis)
   goal: z.string().max(500).optional(),
   // Hypothesis tracking (optional at creation)
@@ -27,7 +27,7 @@ const createSprintSchema = z.object({
 
 const updateSprintSchema = z.object({
   title: z.string().min(1).max(200).optional(),
-  owner_id: z.string().uuid().optional(),
+  owner_id: z.guid().optional(),
 });
 
 // Separate schema for hypothesis updates (append mode)
@@ -373,7 +373,7 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
 
     const parsed = createSprintSchema.safeParse(req.body);
     if (!parsed.success) {
-      res.status(400).json({ error: 'Invalid input', details: parsed.error.errors });
+      res.status(400).json({ error: 'Invalid input', details: parsed.error.issues });
       return;
     }
 
@@ -498,7 +498,7 @@ router.patch('/:id', authMiddleware, async (req: Request, res: Response) => {
 
     const parsed = updateSprintSchema.safeParse(req.body);
     if (!parsed.success) {
-      res.status(400).json({ error: 'Invalid input', details: parsed.error.errors });
+      res.status(400).json({ error: 'Invalid input', details: parsed.error.issues });
       return;
     }
 
@@ -651,7 +651,7 @@ router.patch('/:id/hypothesis', authMiddleware, async (req: Request, res: Respon
 
     const parsed = updateHypothesisSchema.safeParse(req.body);
     if (!parsed.success) {
-      res.status(400).json({ error: 'Invalid input', details: parsed.error.errors });
+      res.status(400).json({ error: 'Invalid input', details: parsed.error.issues });
       return;
     }
 
@@ -1016,7 +1016,7 @@ router.get('/:id/scope-changes', authMiddleware, async (req: Request, res: Respo
 
 // Schema for creating a standup
 const createStandupSchema = z.object({
-  content: z.record(z.unknown()).default({ type: 'doc', content: [{ type: 'paragraph' }] }),
+  content: z.record(z.string(), z.unknown()).default({ type: 'doc', content: [{ type: 'paragraph' }] }),
   title: z.string().max(200).optional().default('Standup Update'),
 });
 
@@ -1157,7 +1157,7 @@ router.post('/:id/standups', authMiddleware, async (req: Request, res: Response)
 
     const parsed = createStandupSchema.safeParse(req.body);
     if (!parsed.success) {
-      res.status(400).json({ error: 'Invalid input', details: parsed.error.errors });
+      res.status(400).json({ error: 'Invalid input', details: parsed.error.issues });
       return;
     }
 
@@ -1222,7 +1222,7 @@ router.post('/:id/standups', authMiddleware, async (req: Request, res: Response)
 
 // Schema for creating/updating a sprint review
 const sprintReviewSchema = z.object({
-  content: z.record(z.unknown()).optional(),
+  content: z.record(z.string(), z.unknown()).optional(),
   title: z.string().max(200).optional(),
   hypothesis_validated: z.boolean().nullable().optional(),
 });
@@ -1469,7 +1469,7 @@ router.post('/:id/review', authMiddleware, async (req: Request, res: Response) =
 
     const parsed = sprintReviewSchema.safeParse(req.body);
     if (!parsed.success) {
-      res.status(400).json({ error: 'Invalid input', details: parsed.error.errors });
+      res.status(400).json({ error: 'Invalid input', details: parsed.error.issues });
       return;
     }
 
@@ -1560,7 +1560,7 @@ router.patch('/:id/review', authMiddleware, async (req: Request, res: Response) 
 
     const parsed = sprintReviewSchema.safeParse(req.body);
     if (!parsed.success) {
-      res.status(400).json({ error: 'Invalid input', details: parsed.error.errors });
+      res.status(400).json({ error: 'Invalid input', details: parsed.error.issues });
       return;
     }
 

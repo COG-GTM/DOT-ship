@@ -12,18 +12,18 @@ const createIssueSchema = z.object({
   title: z.string().min(1).max(500),
   state: z.enum(['triage', 'backlog', 'todo', 'in_progress', 'in_review', 'done', 'cancelled']).optional().default('backlog'),
   priority: z.enum(['urgent', 'high', 'medium', 'low', 'none']).optional().default('medium'),
-  assignee_id: z.string().uuid().optional().nullable(),
-  program_id: z.string().uuid().optional().nullable(),
-  sprint_id: z.string().uuid().optional().nullable(),
+  assignee_id: z.guid().optional().nullable(),
+  program_id: z.guid().optional().nullable(),
+  sprint_id: z.guid().optional().nullable(),
 });
 
 const updateIssueSchema = z.object({
   title: z.string().min(1).max(500).optional(),
   state: z.enum(['triage', 'backlog', 'todo', 'in_progress', 'in_review', 'done', 'cancelled']).optional(),
   priority: z.enum(['urgent', 'high', 'medium', 'low', 'none']).optional(),
-  assignee_id: z.string().uuid().optional().nullable(),
-  program_id: z.string().uuid().optional().nullable(),
-  sprint_id: z.string().uuid().optional().nullable(),
+  assignee_id: z.guid().optional().nullable(),
+  program_id: z.guid().optional().nullable(),
+  sprint_id: z.guid().optional().nullable(),
   estimate: z.number().positive().nullable().optional(),
   // Claude Code integration metadata
   claude_metadata: z.object({
@@ -392,7 +392,7 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
   try {
     const parsed = createIssueSchema.safeParse(req.body);
     if (!parsed.success) {
-      res.status(400).json({ error: 'Invalid input', details: parsed.error.errors });
+      res.status(400).json({ error: 'Invalid input', details: parsed.error.issues });
       return;
     }
 
@@ -469,7 +469,7 @@ router.patch('/:id', authMiddleware, async (req: Request, res: Response) => {
 
     const parsed = updateIssueSchema.safeParse(req.body);
     if (!parsed.success) {
-      res.status(400).json({ error: 'Invalid input', details: parsed.error.errors });
+      res.status(400).json({ error: 'Invalid input', details: parsed.error.issues });
       return;
     }
 
@@ -719,7 +719,7 @@ router.post('/:id/history', authMiddleware, async (req: Request, res: Response) 
 
     const parsed = logHistorySchema.safeParse(req.body);
     if (!parsed.success) {
-      res.status(400).json({ error: 'Invalid input', details: parsed.error.errors });
+      res.status(400).json({ error: 'Invalid input', details: parsed.error.issues });
       return;
     }
 
@@ -757,12 +757,12 @@ router.post('/:id/history', authMiddleware, async (req: Request, res: Response) 
 
 // Bulk update issues
 const bulkUpdateSchema = z.object({
-  ids: z.array(z.string().uuid()).min(1).max(100),
+  ids: z.array(z.guid()).min(1).max(100),
   action: z.enum(['archive', 'delete', 'restore', 'update']),
   updates: z.object({
     state: z.enum(['triage', 'backlog', 'todo', 'in_progress', 'in_review', 'done', 'cancelled']).optional(),
-    sprint_id: z.string().uuid().nullable().optional(),
-    assignee_id: z.string().uuid().nullable().optional(),
+    sprint_id: z.guid().nullable().optional(),
+    assignee_id: z.guid().nullable().optional(),
   }).optional(),
 });
 
@@ -771,7 +771,7 @@ router.post('/bulk', authMiddleware, async (req: Request, res: Response) => {
   try {
     const parsed = bulkUpdateSchema.safeParse(req.body);
     if (!parsed.success) {
-      res.status(400).json({ error: 'Invalid input', details: parsed.error.errors });
+      res.status(400).json({ error: 'Invalid input', details: parsed.error.issues });
       return;
     }
 
