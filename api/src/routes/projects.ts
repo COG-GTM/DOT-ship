@@ -79,7 +79,7 @@ const updateProjectSchema = z.object({
   color: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
   emoji: z.string().max(10).optional().nullable(),
   program_id: z.guid().optional().nullable(),
-  archived_at: z.string().datetime().optional().nullable(),
+  archived_at: z.union([z.iso.datetime(), z.iso.datetime({ precision: -1 })]).optional().nullable(),
 });
 
 // Schema for project retro
