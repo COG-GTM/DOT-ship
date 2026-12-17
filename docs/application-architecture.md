@@ -685,19 +685,7 @@ async function migrate() {
 
 ### Local Setup
 
-```bash
-# Install dependencies
-pnpm install
-
-# Start database
-docker compose up -d postgres
-
-# Run migrations
-pnpm db:migrate
-
-# Start dev servers (parallel)
-pnpm dev
-```
+Follow [Getting Started](../README.md#getting-started) in the README. It creates `api/.env.local`, starts PostgreSQL, runs migrations before the seed, and builds the shared package before `pnpm dev`.
 
 ### Dev Server Ports
 

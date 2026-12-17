@@ -38,14 +38,10 @@ If you find a bug or have a feature request:
 
 ## Development Setup
 
+Follow [Getting Started](./README.md#getting-started) in the README to install dependencies, start PostgreSQL, run migrations, seed sample data, build the shared package and start the dev servers. Then:
+
 ```bash
-# Install dependencies
-pnpm install
-
-# Start development servers
-pnpm dev
-
-# Run tests
+# Run API tests (clears the database at DATABASE_URL; re-run pnpm db:seed afterwards)
 pnpm test
 
 # Type check
