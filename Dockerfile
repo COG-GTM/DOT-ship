@@ -1,5 +1,5 @@
 # Use ECR Public Node.js image (Docker Hub is blocked in government environments)
-FROM public.ecr.aws/docker/library/node:20-slim
+FROM public.ecr.aws/docker/library/node:26-slim
 
 # Set working directory
 WORKDIR /app
